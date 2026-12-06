@@ -63,3 +63,8 @@ Try one press at a time. Press Ctrl+C to stop. Add `-Snapshot` to inspect the ac
 ## GitHub repository description
 
 > Android app that maps wireless earbud media-button presses to the camera shutter. Flutter + Kotlin prototype, tested with CMF Buds on Pixel 6a.
+
+## Logo
+
+![Klik logo](assets/klik-logo.png)
+
