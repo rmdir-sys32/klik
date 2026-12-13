@@ -11,9 +11,9 @@ Klik is an Android prototype that turns wireless earbud media-button presses int
 1. Install and open Klik on the Pixel 6a.
 2. Enable **Klik earbud test** in Android Accessibility settings.
 3. In Klik, tap **Test earbuds in Pixel Camera**.
-4. When Pixel Camera opens, double-tap a CMF Bud to take a photo.
+4. When Pixel Camera opens, use an earbud gesture that sends a media-button command to take a photo.
 
-Klik briefly plays silent audio so Android routes the earbud media command to its media session. Its accessibility service then finds and clicks Pixel Camera's accessible **Take photo** control.
+Klik briefly plays silent audio so Android routes earbud media-button commands to its media session. Play, pause, next, previous, stop, and other standard media-button commands are all mapped to the shutter, so the earbud brand's specific gesture mapping does not have to be configured in Klik. Its accessibility service then finds and clicks Pixel Camera's accessible **Take photo** control.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ Try one press at a time. Press Ctrl+C to stop. Add `-Snapshot` to inspect the ac
 - Start the test from Klik before opening Pixel Camera.
 - Only photo capture was confirmed; video controls are not implemented.
 - Camera shutter discovery currently targets Pixel Camera's accessibility label and package.
-- Compatibility with other phones, earbuds, camera apps, and Android versions is unverified.
+- Compatibility with other phones, earbud models, camera apps, and Android versions is unverified. Earbuds must send a standard Android media-button command for their gesture.
 - Accessibility access must be enabled by the user. The service reads the active window to locate the shutter control.
 - This prototype has not been prepared or reviewed for Google Play release.
 

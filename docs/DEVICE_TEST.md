@@ -75,6 +75,16 @@ Bluetooth-originated media commands can take a different route from physical
 keyboard keys; a working ADB trace does not guarantee accessibility key filtering
 will receive them. Test this before committing to a remapping architecture.
 
+## Follow-up: handle every media-button command
+
+On 2026-12-13, live logs showed the enabled Klik session receiving
+`KEYCODE_MEDIA_NEXT` and `KEYCODE_MEDIA_PLAY`. PLAY clicked the shutter, but NEXT
+was only logged because the prototype initially mapped only play/pause commands.
+The implementation now maps every standard media-button key code, including
+next/previous, to the shutter. This allows different earbud gesture mappings to
+work when they emit standard media commands. It still cannot receive proprietary
+touch events or guarantee support across all earbud models and Android builds.
+
 ## Repeat
 
 Run `scripts/watch-earbuds.ps1`, try exactly one gesture at a time, and note both

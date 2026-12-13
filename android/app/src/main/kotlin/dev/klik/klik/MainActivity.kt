@@ -18,6 +18,23 @@ class MainActivity : FlutterActivity() {
     private var sink: EventChannel.EventSink? = null
     private var mediaSession: MediaSession? = null
 
+    private fun isMediaButton(keyCode: Int): Boolean = keyCode == KeyEvent.KEYCODE_HEADSETHOOK || keyCode in setOf(
+        KeyEvent.KEYCODE_MEDIA_PLAY,
+        KeyEvent.KEYCODE_MEDIA_PAUSE,
+        KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+        KeyEvent.KEYCODE_MEDIA_NEXT,
+        KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+        KeyEvent.KEYCODE_MEDIA_STOP,
+        KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+        KeyEvent.KEYCODE_MEDIA_REWIND,
+        KeyEvent.KEYCODE_MEDIA_RECORD,
+        KeyEvent.KEYCODE_MEDIA_AUDIO_TRACK,
+        KeyEvent.KEYCODE_MEDIA_CLOSE,
+        KeyEvent.KEYCODE_MEDIA_EJECT,
+        KeyEvent.KEYCODE_MEDIA_SKIP_FORWARD,
+        KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD,
+    )
+
     override fun onResume() {
         super.onResume()
         if (mediaSession != null) return
@@ -27,9 +44,7 @@ class MainActivity : FlutterActivity() {
                     val event = mediaButtonIntent.getParcelableExtra<KeyEvent>(android.content.Intent.EXTRA_KEY_EVENT)
                     if (event?.action == KeyEvent.ACTION_DOWN) {
                         Log.i("KlikEvents", "Media session: ${KeyEvent.keyCodeToString(event.keyCode)}")
-                        if (event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY ||
-                            event.keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE ||
-                            event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                        if (isMediaButton(event.keyCode)) {
                             Log.i("KlikEvents", "Shutter click: ${EarbudKeyService.pressShutter()}")
                         }
                         sink?.success(KeyEvent.keyCodeToString(event.keyCode))
@@ -98,7 +113,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         val key = KeyEvent.keyCodeToString(keyCode)
-        if (key.startsWith("KEYCODE_MEDIA_")) {
+        if (isMediaButton(keyCode)) {
             sink?.success(key)
             return true
         }
