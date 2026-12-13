@@ -5,8 +5,14 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Log
+import android.os.Handler
+import android.os.Looper
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import io.flutter.embedding.android.FlutterActivity
@@ -16,7 +22,9 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var sink: EventChannel.EventSink? = null
+    private var connectionSink: EventChannel.EventSink? = null
     private var mediaSession: MediaSession? = null
+    private lateinit var audioManager: AudioManager
     private val mediaActions = PlaybackState.ACTION_PLAY or
         PlaybackState.ACTION_PAUSE or
         PlaybackState.ACTION_PLAY_PAUSE or
@@ -43,8 +51,30 @@ class MainActivity : FlutterActivity() {
         KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD,
     )
 
+    private fun earbudConnectionStatus(): Map<String, Any> {
+        val bluetoothTypes = setOf(
+            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
+            AudioDeviceInfo.TYPE_HEARING_AID,
+            AudioDeviceInfo.TYPE_BLE_HEADSET,
+        )
+        val connected = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .any { it.type in bluetoothTypes }
+        return mapOf("connected" to connected)
+    }
+
+    private fun publishEarbudConnectionStatus() {
+        if (::audioManager.isInitialized) connectionSink?.success(earbudConnectionStatus())
+    }
+
+    private val audioDeviceCallback = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) = publishEarbudConnectionStatus()
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = publishEarbudConnectionStatus()
+    }
+
     override fun onResume() {
         super.onResume()
+        if (::audioManager.isInitialized) publishEarbudConnectionStatus()
         if (mediaSession != null) return
         mediaSession = MediaSession(this, "Klik camera").apply {
             setCallback(object : MediaSession.Callback() {
@@ -71,6 +101,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        if (::audioManager.isInitialized) audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
         mediaSession?.release()
         mediaSession = null
         super.onDestroy()
@@ -78,13 +109,36 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        audioManager.registerAudioDeviceCallback(audioDeviceCallback, Handler(Looper.getMainLooper()))
         EventChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.klik/media_keys")
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) { sink = events }
                 override fun onCancel(arguments: Any?) { sink = null }
             })
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.klik/earbud_status")
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    connectionSink = events
+                    publishEarbudConnectionStatus()
+                }
+                override fun onCancel(arguments: Any?) { connectionSink = null }
+            })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dev.klik/camera_remote")
             .setMethodCallHandler { call, result ->
+                if (call.method == "getEarbudStatus") {
+                    result.success(earbudConnectionStatus())
+                    return@setMethodCallHandler
+                }
+                if (call.method == "openBluetoothSettings") {
+                    try {
+                        startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                        result.success(null)
+                    } catch (error: Exception) {
+                        result.error("BLUETOOTH_SETTINGS", error.message, null)
+                    }
+                    return@setMethodCallHandler
+                }
                 if (call.method != "openCamera") {
                     result.notImplemented()
                     return@setMethodCallHandler

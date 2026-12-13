@@ -44,8 +44,11 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   static const _cameraChannel = MethodChannel('dev.klik/camera_remote');
   CameraController? _camera;
   StreamSubscription<dynamic>? _keys;
+  StreamSubscription<dynamic>? _connectionEvents;
   String _status = 'Starting camera';
   String _lastKey = 'Waiting for an earbud press';
+  bool? _earbudsConnected;
+  bool _checkingConnection = true;
   bool _busy = false;
 
   @override
@@ -53,6 +56,10 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _openPreview();
+    _refreshConnection();
+    _connectionEvents = const EventChannel('dev.klik/earbud_status')
+        .receiveBroadcastStream()
+        .listen(_applyConnectionStatus);
     _keys = const EventChannel('dev.klik/media_keys')
         .receiveBroadcastStream()
         .listen((key) {
@@ -61,6 +68,37 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
         setState(() => _lastKey = 'Earbud command · ${label.toLowerCase()}');
       }
     });
+  }
+
+  void _applyConnectionStatus(dynamic status) {
+    if (!mounted || status is! Map) return;
+    setState(() {
+      _earbudsConnected = status['connected'] == true;
+      _checkingConnection = false;
+    });
+  }
+
+  Future<void> _refreshConnection() async {
+    if (mounted) setState(() => _checkingConnection = true);
+    try {
+      final status = await _cameraChannel.invokeMapMethod<String, dynamic>('getEarbudStatus');
+      _applyConnectionStatus(status);
+    } on PlatformException {
+      if (mounted) {
+        setState(() {
+          _earbudsConnected = null;
+          _checkingConnection = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _openBluetoothSettings() async {
+    try {
+      await _cameraChannel.invokeMethod<void>('openBluetoothSettings');
+    } on PlatformException {
+      if (mounted) setState(() => _status = 'Open Bluetooth settings from phone settings');
+    }
   }
 
   @override
@@ -72,6 +110,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
       if (mounted) setState(() {});
     } else if (state == AppLifecycleState.resumed && _camera == null) {
       _openPreview();
+      _refreshConnection();
     }
   }
 
@@ -133,6 +172,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _keys?.cancel();
+    _connectionEvents?.cancel();
     _camera?.dispose();
     super.dispose();
   }
@@ -141,6 +181,7 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     final camera = _camera;
     final ready = camera?.value.isInitialized ?? false;
+    final connected = _earbudsConnected == true;
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -173,24 +214,22 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
                     decoration: BoxDecoration(
-                      color: ready ? _lime.withValues(alpha: 0.12) : Colors.white.withValues(alpha: 0.07),
+                      color: _checkingConnection ? Colors.white.withValues(alpha: 0.07) : connected ? _lime.withValues(alpha: 0.12) : const Color(0xFF30271E),
                       borderRadius: BorderRadius.circular(30),
                     ),
                     child: Row(
                       children: [
-                        Container(width: 7, height: 7, decoration: BoxDecoration(color: ready ? _lime : const Color(0xFF92958C), shape: BoxShape.circle)),
+                        Container(width: 7, height: 7, decoration: BoxDecoration(color: _checkingConnection ? const Color(0xFF92958C) : connected ? _lime : const Color(0xFFFFB45E), shape: BoxShape.circle)),
                         const SizedBox(width: 7),
-                        Text(ready ? 'READY' : 'STARTING', style: TextStyle(color: ready ? _lime : const Color(0xFFC3C5BD), fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+                        Text(_checkingConnection ? 'CHECKING' : connected ? 'CONNECTED' : 'NOT CONNECTED', style: TextStyle(color: _checkingConnection ? const Color(0xFFC3C5BD) : connected ? _lime : const Color(0xFFFFB45E), fontSize: 10, letterSpacing: 0.7, fontWeight: FontWeight.w700)),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
-              const Text('Your moment,\none tap away.', style: TextStyle(fontSize: 27, height: 1.08, fontWeight: FontWeight.w600, letterSpacing: -0.8)),
-              const SizedBox(height: 7),
-              const Text('Use your earbud controls to capture.', style: TextStyle(fontSize: 14, color: Color(0xFFA6AA9E))),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
+              _connectionCard(connected),
+              const SizedBox(height: 14),
               Expanded(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(25),
@@ -199,7 +238,24 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                     color: const Color(0xFF242720),
                     child: camera == null
                         ? Center(child: Text(_status, style: const TextStyle(color: Color(0xFFA6AA9E))))
-                        : Center(child: CameraPreview(camera)),
+                        : SizedBox.expand(
+                            child: ClipRect(
+                              child: LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final previewSize = camera.value.previewSize!;
+                                  final portrait = constraints.maxHeight >= constraints.maxWidth;
+                                  return FittedBox(
+                                    fit: BoxFit.cover,
+                                    child: SizedBox(
+                                      width: portrait ? previewSize.height : previewSize.width,
+                                      height: portrait ? previewSize.width : previewSize.height,
+                                      child: CameraPreview(camera),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -243,10 +299,74 @@ class _CameraScreenState extends State<CameraScreen> with WidgetsBindingObserver
                 ),
               ),
               const SizedBox(height: 8),
-              const Center(child: Text('Works with earbuds that send media controls', style: TextStyle(fontSize: 11, color: Color(0xFF898D82)))),
+              const Center(child: Text('Earbuds need to send standard media controls', style: TextStyle(fontSize: 11, color: Color(0xFF898D82)))),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _connectionCard(bool connected) {
+    final checking = _checkingConnection || _earbudsConnected == null;
+    final accent = connected ? _lime : const Color(0xFFFFB45E);
+    final title = checking
+        ? 'Checking earbud connection'
+        : connected
+            ? 'Bluetooth audio connected'
+            : 'Earbuds not connected';
+    final message = checking
+        ? 'Checking available Bluetooth audio devices…'
+        : connected
+            ? 'Earbud media controls are ready to use.'
+            : 'Connect your earbuds in Bluetooth settings, then refresh.';
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(15, 13, 8, 13),
+      decoration: BoxDecoration(
+        color: connected ? const Color(0xFF20291A) : const Color(0xFF30271E),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: accent.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(color: accent.withValues(alpha: 0.13), shape: BoxShape.circle),
+            child: Icon(checking ? Icons.bluetooth_searching : connected ? Icons.bluetooth_connected : Icons.bluetooth_disabled, color: accent, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: connected ? const Color(0xFFF4F6EE) : accent)),
+                const SizedBox(height: 4),
+                Text(message, maxLines: 2, style: const TextStyle(fontSize: 12, height: 1.25, color: Color(0xFFB8BAAF))),
+              ],
+            ),
+          ),
+          const SizedBox(width: 3),
+          if (!connected && !checking)
+            IconButton(
+              tooltip: 'Open Bluetooth settings',
+              onPressed: _openBluetoothSettings,
+              icon: const Icon(Icons.settings_bluetooth_rounded),
+              color: const Color(0xFFE8E9E1),
+              visualDensity: VisualDensity.compact,
+            ),
+          IconButton(
+            tooltip: 'Refresh connection',
+            onPressed: _checkingConnection ? null : _refreshConnection,
+            icon: _checkingConnection
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.refresh_rounded),
+            color: accent,
+            visualDensity: VisualDensity.compact,
+          ),
+        ],
       ),
     );
   }
