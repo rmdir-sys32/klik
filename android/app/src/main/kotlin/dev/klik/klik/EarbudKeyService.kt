@@ -13,12 +13,20 @@ class EarbudKeyService : AccessibilityService() {
         fun pressShutter(): Boolean {
             val service = active ?: return false
             val root = service.rootInActiveWindow ?: return false
-            if (root.packageName?.toString() != "com.google.android.GoogleCamera") return false
+            val packageName = root.packageName?.toString() ?: return false
+            // Restrict tree clicks to camera apps and a shutter-specific node.
+            if (!packageName.contains("camera", ignoreCase = true)) return false
             val nodes = ArrayDeque<AccessibilityNodeInfo>()
             nodes.add(root)
             while (nodes.isNotEmpty()) {
                 val node = nodes.removeFirst()
-                if (node.contentDescription?.toString() == "Take photo") {
+                val description = node.contentDescription?.toString().orEmpty()
+                val resourceId = node.viewIdResourceName.orEmpty()
+                val isShutter = description.contains("take photo", ignoreCase = true) ||
+                    description.contains("shutter", ignoreCase = true) ||
+                    resourceId.substringAfterLast('/').equals("shutter_button", ignoreCase = true)
+                if (isShutter && node.isClickable && node.isEnabled) {
+                    Log.i("KlikEvents", "Shutter node: $packageName / $resourceId / $description")
                     return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 }
                 for (index in 0 until node.childCount) {

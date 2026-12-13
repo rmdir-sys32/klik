@@ -4,21 +4,21 @@
 
 Klik is an Android prototype that turns wireless earbud media-button presses into a camera shutter action. It uses Flutter for the small app interface and Kotlin for Android media-session and accessibility integration.
 
-> **Current status:** A CMF Bud double tap successfully took a photo in the built-in Pixel Camera on a Google Pixel 6a. This is a tested prototype, not a universal earbud solution or a Play Store release.
+> **Current status:** The media-button route and shutter click were verified with CMF Buds on a Pixel 6a. Realme Camera shutter discovery was added for the RMX3430. Klik is an Android prototype; support depends on the earbud sending standard media controls and the camera exposing an accessible shutter control.
 
 ## Try it on the tested phone
 
-1. Install and open Klik on the Pixel 6a.
+1. Install and open Klik on your Android phone.
 2. Enable **Klik earbud test** in Android Accessibility settings.
-3. In Klik, tap **Test earbuds in Pixel Camera**.
-4. When Pixel Camera opens, use an earbud gesture that sends a media-button command to take a photo.
+3. In Klik, tap **Open phone camera**. Android opens the device's camera app.
+4. Use an earbud gesture that sends a media-button command to take a photo.
 
-Klik briefly plays silent audio so Android routes earbud media-button commands to its media session. Play, pause, next, previous, stop, and other standard media-button commands are all mapped to the shutter, so the earbud brand's specific gesture mapping does not have to be configured in Klik. Its accessibility service then finds and clicks Pixel Camera's accessible **Take photo** control.
+Klik briefly plays silent audio so Android routes earbud media-button commands to its media session. Standard play, pause, next, previous, stop, and related media commands are mapped to the shutter. The accessibility service looks for a shutter control in the active camera app and clicks it when found. Earbud gestures vary by model, and only gestures that send standard media commands can be handled.
 
 ## Requirements
 
-- Android phone; tested on Google Pixel 6a
-- Wireless earbuds that send Android media commands; tested with CMF Buds
+- Android phone; event routing tested on Pixel 6a and Realme RMX3430
+- Wireless earbuds that send standard Android media commands; tested with CMF Buds
 - Flutter SDK and Android SDK to build from source
 
 No Android Studio is required. On the original development machine, Flutter is at `E:\tools\flutter` and the standalone Android SDK is at `E:\tools\android-sdk`.
@@ -44,10 +44,10 @@ Try one press at a time. Press Ctrl+C to stop. Add `-Snapshot` to inspect the ac
 
 ## Current limitations
 
-- Start the test from Klik before opening Pixel Camera.
+- Start from Klik and tap **Open phone camera** to route earbud commands to Klik.
 - Only photo capture was confirmed; video controls are not implemented.
-- Camera shutter discovery currently targets Pixel Camera's accessibility label and package.
-- Compatibility with other phones, earbud models, camera apps, and Android versions is unverified. Earbuds must send a standard Android media-button command for their gesture.
+- Camera shutter discovery uses accessible shutter labels and a Realme Camera shutter resource ID.
+- Compatibility with other phones, earbud models, camera apps, and Android versions is not universal or fully verified. Earbuds must send a standard Android media-button command for their gesture.
 - Accessibility access must be enabled by the user. The service reads the active window to locate the shutter control.
 - This prototype has not been prepared or reviewed for Google Play release.
 
@@ -62,7 +62,7 @@ Try one press at a time. Press Ctrl+C to stop. Add `-Snapshot` to inspect the ac
 
 ## GitHub repository description
 
-> Android app that maps wireless earbud media-button presses to the camera shutter. Flutter + Kotlin prototype, tested with CMF Buds on Pixel 6a.
+> Android camera remote that maps wireless earbud media controls to the phone camera shutter. Flutter + Kotlin prototype.
 
 ## Logo
 

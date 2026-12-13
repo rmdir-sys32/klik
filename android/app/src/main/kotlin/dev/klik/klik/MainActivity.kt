@@ -17,6 +17,14 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var sink: EventChannel.EventSink? = null
     private var mediaSession: MediaSession? = null
+    private val mediaActions = PlaybackState.ACTION_PLAY or
+        PlaybackState.ACTION_PAUSE or
+        PlaybackState.ACTION_PLAY_PAUSE or
+        PlaybackState.ACTION_SKIP_TO_NEXT or
+        PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+        PlaybackState.ACTION_STOP or
+        PlaybackState.ACTION_FAST_FORWARD or
+        PlaybackState.ACTION_REWIND
 
     private fun isMediaButton(keyCode: Int): Boolean = keyCode == KeyEvent.KEYCODE_HEADSETHOOK || keyCode in setOf(
         KeyEvent.KEYCODE_MEDIA_PLAY,
@@ -54,7 +62,7 @@ class MainActivity : FlutterActivity() {
             })
             setPlaybackState(
                 PlaybackState.Builder()
-                    .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
+                    .setActions(mediaActions)
                     .setState(PlaybackState.STATE_PAUSED, 0, 0f)
                     .build()
             )
@@ -92,7 +100,7 @@ class MainActivity : FlutterActivity() {
                         .build()
                     track.write(ByteArray(32000), 0, 32000)
                     mediaSession?.setPlaybackState(PlaybackState.Builder()
-                        .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
+                        .setActions(mediaActions)
                         .setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
                     track.play()
                     Thread {
@@ -100,7 +108,7 @@ class MainActivity : FlutterActivity() {
                         track.stop()
                         track.release()
                         mediaSession?.setPlaybackState(PlaybackState.Builder()
-                            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
+                            .setActions(mediaActions)
                             .setState(PlaybackState.STATE_PAUSED, 0, 0f).build())
                     }.start()
                     startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA))

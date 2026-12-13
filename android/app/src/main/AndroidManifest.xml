@@ -8,7 +8,7 @@
             android:name=".EarbudKeyService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true"
-            android:label="Klik earbud test">
+            android:label="Klik camera control">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>

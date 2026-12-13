@@ -1,3 +1,3 @@
 <resources>
-    <string name="earbud_service_description">Finds the shutter button in Pixel Camera and clicks it when you press your earbud. Klik can inspect the active screen to find that button.</string>
+    <string name="earbud_service_description">Finds the shutter control in the active camera app and clicks it when an earbud media button is pressed. Klik reads the active screen to locate that control.</string>
 </resources>

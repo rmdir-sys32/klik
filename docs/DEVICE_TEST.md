@@ -85,6 +85,11 @@ next/previous, to the shutter. This allows different earbud gesture mappings to
 work when they emit standard media commands. It still cannot receive proprietary
 touch events or guarantee support across all earbud models and Android builds.
 
+On the connected Realme RMX3430, the camera accessibility tree identifies the
+built-in shutter as `com.oplus.camera:id/shutter_button` with label `"Shutter"
+button`. Klik now searches recognized camera windows for a clickable shutter
+label or that shutter resource ID, rather than requiring Pixel Camera's package.
+
 ## Repeat
 
 Run `scripts/watch-earbuds.ps1`, try exactly one gesture at a time, and note both
