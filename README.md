@@ -8,12 +8,12 @@ Klik is an Android camera remote. It maps standard earbud media controls to a sh
 
 1. Pair your earbuds in Android Bluetooth settings.
 2. Open Klik and enable **Klik camera control** in Accessibility settings.
-3. Confirm Klik shows **Bluetooth audio connected**. If it does not, open Bluetooth settings, connect the earbuds, and tap refresh.
+3. Check Klik's Bluetooth audio status. If no audio device is detected, connect your earbuds in Android Bluetooth settings and tap refresh.
 4. Tap **Open phone camera**, then use an earbud gesture that sends a standard media command.
 
 Klik listens for common play, pause, next, previous, and other media-button commands. It briefly plays silent audio so Android routes those commands to Klik. Its accessibility service looks for a shutter control in the active camera app and clicks it when found.
 
-The live preview is optional for using the phone camera button. It fills its preview frame while preserving the camera image proportions.
+The live preview is optional for using the phone camera button. It fills its preview frame without stretching the camera image. Klik checks Android's connected Bluetooth audio outputs; it does not scan nearby devices or identify every paired accessory.
 
 ## Compatibility
 
@@ -40,4 +40,4 @@ flutter run
 
 ## GitHub release description
 
-> Android camera remote that maps standard wireless earbud media controls to the phone camera shutter. Flutter + Kotlin prototype.
+> Android camera remote that maps standard earbud media controls to the phone camera shutter, with Bluetooth connection status and a built-in camera preview. Flutter + Kotlin prototype.
